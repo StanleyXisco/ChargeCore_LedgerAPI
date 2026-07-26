@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Environment
+.env
+
+# IDE
+.vscode/
+.DS_Store
+
+# Alembic (keep migration files, ignore nothing here yet — placeholder for later)
