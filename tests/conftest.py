@@ -6,6 +6,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 import uuid
 
+from datetime import datetime, timezone
+from app.models.merchant import Merchant
+from app.models.api_key import ApiKey
+from app.services.auth_service import generate_key_pair
+
 from app.models.charge import Charge, ChargeStatus
 from app.models.refund import Refund, RefundStatus
 
@@ -67,3 +72,40 @@ def make_refund(db_session):
         return refund
 
     return _make_refund
+
+@pytest.fixture
+def make_merchant(db_session):
+    def _make_merchant(**overrides):
+        defaults = dict(name="Test Merchant")
+        defaults.update(overrides)
+        merchant = Merchant(**defaults)
+        db_session.add(merchant)
+        db_session.commit()
+        return merchant
+
+    return _make_merchant
+
+
+@pytest.fixture
+def make_api_key(db_session, make_merchant):
+    def _make_api_key(merchant=None, permissions=None, revoked=False, **overrides):
+        if merchant is None:
+            merchant = make_merchant()
+
+        plaintext_key, hashed_key, key_prefix = generate_key_pair()
+
+        defaults = dict(
+            merchant_id=merchant.id,
+            hashed_key=hashed_key,
+            key_prefix=key_prefix,
+            permissions=permissions or ["charge.create"],
+            revoked_at=datetime.now(timezone.utc) if revoked else None,
+        )
+        defaults.update(overrides)
+        api_key = ApiKey(**defaults)
+        db_session.add(api_key)
+        db_session.commit()
+
+        return api_key, plaintext_key  # test needs the plaintext to "make a request" with
+
+    return _make_api_key
