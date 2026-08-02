@@ -40,7 +40,7 @@ class Charge(Base):
         self.status = new_status
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    merchant_id = Column(UUID(as_uuid=True), nullable=False)  # TODO: FK to merchants.id once auth branch adds that table
+    merchant_id = Column(UUID(as_uuid=True), ForeignKey("merchants.id"), nullable=False)
 
     amount = Column(Integer, nullable=False)  # in cents
     currency = Column(String(3), nullable=False, default="usd")
