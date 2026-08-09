@@ -61,6 +61,7 @@ def create_refund(db: Session, charge: Charge, amount: int) -> Refund:
 
     # Step 7: write the outbox event in the same transaction as the refund itself
     outbox_event = OutboxEvent(
+        merchant_id=charge.merchant_id,
         event_type="refund.succeeded",
         payload={
             "charge_id": str(charge.id),
