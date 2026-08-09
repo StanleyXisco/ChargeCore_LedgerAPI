@@ -1,7 +1,7 @@
 from logging.config import fileConfig
 
 from app.database import Base, DATABASE_URL
-from app.models import charge, refund, merchant, api_key
+from app.models import charge, refund, merchant, api_key, outbox_event
 
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool

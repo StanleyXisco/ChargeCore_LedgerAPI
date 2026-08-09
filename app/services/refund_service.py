@@ -2,7 +2,8 @@
 from sqlalchemy.orm import Session
 from app.models.charge import Charge, ChargeStatus
 from app.models.refund import Refund, RefundStatus
-
+from app.models.outbox_event import OutboxEvent
+import uuid
 
 class RefundAmountExceedsCharge(Exception):
     """Raised when a refund request would push total refunds past the
@@ -43,15 +44,30 @@ def create_refund(db: Session, charge: Charge, amount: int) -> Refund:
     charge.transition_to(next_status)
 
     # Step 6: create the refund row
+    # TODO: idempotency_key/idempotency_request_hash are placeholders until the
+    # idempotency branch adds real caller-supplied values and request hashing.
+    # A random UUID here only satisfies the NOT NULL/UNIQUE constraints so the
+    # row can actually be written, it provides no real idempotency guarantee yet.
     refund = Refund(
         charge_id=charge.id,
         amount=amount,
         status=RefundStatus.succeeded,
         charge_status_before=status_before,
         charge_status_after=next_status,
-        # idempotency fields intentionally left out for now, will be added when i
-        # build the idempotency branch, this function isn't complete until then
+        idempotency_key=f"placeholder-{uuid.uuid4()}",
+        idempotency_request_hash="placeholder",
     )
     db.add(refund)
+
+    # Step 7: write the outbox event in the same transaction as the refund itself
+    outbox_event = OutboxEvent(
+        event_type="refund.succeeded",
+        payload={
+            "charge_id": str(charge.id),
+            "amount": amount,
+            "charge_status_after": next_status.value,
+        },
+    )
+    db.add(outbox_event)
 
     return refund

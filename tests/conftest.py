@@ -35,10 +35,11 @@ def db_session():
     connection.close()
 
 @pytest.fixture
-def make_charge(db_session):
+def make_charge(db_session, make_merchant):
     def _make_charge(**overrides):
+        merchant = make_merchant()
         defaults = dict(
-            merchant_id=uuid.uuid4(),
+            merchant_id=merchant.id,
             amount=5000,  # $50.00, in cents
             currency="usd",
             status=ChargeStatus.pending,
